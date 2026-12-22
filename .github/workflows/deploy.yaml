@@ -16,6 +16,13 @@ on:
         description: 'Image tag, <upstream-version>-bark.<n> (e.g. v2.6.0-bark.1)'
         required: true
 
+# One run per branch at a time, build and deploy together, so a slow older build
+# on bark can't roll out after a newer one. A newer queued run replaces an older
+# queued one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 # Permission can be added at job level or workflow level
 permissions:
   id-token: write   # This is required for requesting the JWT
@@ -138,9 +145,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: platform
     permissions: {}
-    concurrency:
-      group: ${{ github.workflow }}-deploy
-      cancel-in-progress: false
 
     steps:
     - name: Generate a token
