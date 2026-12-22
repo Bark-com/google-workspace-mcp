@@ -72,9 +72,12 @@ delegated users.
 Health probes must run inside the container (`curl -fsS http://127.0.0.1:8000/health`),
 because the server is not reachable on the pod IP.
 
-## Building an image
+## Building and deploying an image
 
-`.github/workflows/deploy.yaml` is **build-only**. It does not touch helm-charts.
+`.github/workflows/deploy.yaml` builds the image and pushes it to ECR. When run
+from `bark`, it then sets `mcpSidecar.image.tag` in helm-charts, which deploys it
+with no PR review. From any other branch it only builds. The deploy job needs
+`GH_APP_ID` and `GH_APP_PRIVATE_KEY` as secrets on the `platform` environment.
 
 ```bash
 gh workflow run deploy.yaml -R Bark-com/google-workspace-mcp --ref bark \
@@ -89,9 +92,10 @@ gh workflow run deploy.yaml -R Bark-com/google-workspace-mcp --ref bark \
   into `bark`.
 - Upstream's `valkey` extra is not installed: `valkey-glide` has no Alpine
   wheel, and Bark runs stateless with OAuth 2.1 off, so it is never used.
-- Roll out by opening a helm-charts PR that sets `mcpSidecar.image.tag`, and roll
-  back by reverting it. Any merge into `bark` (an upstream upgrade especially)
-  needs a new `-bark.<n>` build before the helm-charts PR: nothing builds on merge.
+- Roll back with a helm-charts PR that restores the previous
+  `mcpSidecar.image.tag`; this workflow refuses a tag that already exists. Any
+  merge into `bark` (an upstream upgrade especially) needs a new `-bark.<n>` run
+  to go live: nothing builds on merge.
 - Do not dispatch an older revision of this workflow (before v2.6.0-bark.1). It
   wrote `mcp-<sha>` straight into helm-charts and would deploy immediately.
 
@@ -137,7 +141,7 @@ the wrapper repo with `tag=<version>`.
 5. Merge with **"Create a merge commit"**, never squash or rebase. The bot checks
    whether upstream's release commit is an ancestor of `bark`; a squash breaks
    that check and every later upgrade.
-6. Build `<version>-bark.1` from `bark`, then open the helm-charts PR.
+6. Run `deploy.yaml` from `bark` with `<version>-bark.1`; it builds and deploys.
 
 ## Workflows
 
