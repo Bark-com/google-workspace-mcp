@@ -1,8 +1,8 @@
 name: deploy
 run-name: ${{ inputs.environment || 'platform' }} build ${{ inputs.image_tag }} (${{ github.ref_name }} by @${{ github.actor }})
 
-# Build-only: pushes the sidecar image to ECR. It does NOT deploy. Rollout is a
-# reviewed Bark-com/helm-charts PR that sets mcpSidecar.image.tag (see BARK.md).
+# Builds the sidecar image, pushes it to ECR, then sets mcpSidecar.image.tag in
+# Bark-com/helm-charts, which deploys it with no PR review (see BARK.md).
 
 on:
   workflow_dispatch:
@@ -128,3 +128,39 @@ jobs:
         echo "Pushed $IMAGE from $(git rev-parse HEAD)" >> $GITHUB_STEP_SUMMARY
 
       if: github.event_name != 'pull_request'
+
+  # Separate job, so the helm-charts App key is never on the runner that runs
+  # docker build. Runs only once the image is in ECR.
+  deploy:
+    needs: build
+    # Only what is merged into bark may roll out; other refs just build.
+    if: github.ref == 'refs/heads/bark' && inputs.environment == 'platform'
+    runs-on: ubuntu-latest
+    environment: platform
+    permissions: {}
+    concurrency:
+      group: ${{ github.workflow }}-deploy
+      cancel-in-progress: false
+
+    steps:
+    - name: Generate a token
+      id: generate_token
+      uses: tibdex/github-app-token@b62528385c34dbc9f38e5f4225ac829252d1ea92
+      with:
+        app_id: ${{ secrets.GH_APP_ID }}
+        private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+
+    - name: Invoke Infra GitOps pipeline
+      uses: peter-evans/repository-dispatch@ff45666b9427631e3450c54a1bcbee4d9ff4d7c0 # v3.0.0
+      with:
+        token: ${{ steps.generate_token.outputs.token }}
+        repository: Bark-com/helm-charts
+        event-type: deploy-helm-chart
+        client-payload: |-
+          {
+            "app_name": "google-workspace-mcp",
+            "replacements": [
+              ".mcpSidecar.image.tag=\"${{ inputs.image_tag }}\""
+            ],
+            "message": "Deploying google-workspace-mcp sidecar ${{ inputs.image_tag }}. (${{ github.actor }})"
+          }
