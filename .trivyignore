@@ -3,68 +3,11 @@
 # Add an entry only when no fixed version exists, with a reason and a review
 # date; remove it once a fix lands. Re-check the whole list on every
 # golden-image or upstream bump.
-
-# ---------------------------------------------------------------------------
-# Day-one entries (2026-11-23). Every one comes from the Bark golden base image
-# (ghcr.io/bark-com/python:<ver>-alpine-3.22.4-nonroot), not in this repo's
-# code or its uv.lock. Except the CPython rows below, they are fixed by a golden-image rebuild, which arrives
-# here as a golden-image-update PR; golden-images v1 builds were last green on
-# 2026-11-04. REVIEW BY 2026-12-07: on every golden-image bump, rerun Trivy
-# with this file emptied and delete each entry that no longer reports.
-
-# --- CPython: rows from the golden image's `python3` placeholder package ----
-# The golden image registers a virtual apk package `python3` versioned "3.12"
-# so apk does not pull Alpine's system Python. The interpreter this image runs
-# is the golden build in /usr/local: 3.12.12 (golden PYTHON_3_12_VERSION; latest 3.12.16).
-# Trivy has no target for that interpreter. These rows, matched against the
-# placeholder, are its only CPython signal, and they never clear by ID (the
-# placeholder stays "3.12"), so interpreter currency has to be tracked by the
-# golden-images Python version, not by this scan.
 #
-# False positives: Alpine fixed these at or below 3.12.12.
-CVE-2015-20107
-CVE-2019-16056
-CVE-2019-20907
-CVE-2019-5010
-CVE-2021-29921
-CVE-2021-3177
-CVE-2022-45061
-CVE-2024-12254
-CVE-2024-12718
-CVE-2024-6232
-CVE-2024-9287
-CVE-2025-4138
-
-# ACCEPTED RISK (user decision 2026-11-23, PENG-5554): real for this image's
-# CPython 3.12.12, which golden images have pinned since 2026-06-26. Fixed only
-# by a golden-images PYTHON_3_12_VERSION bump, which then arrives here as a
-# golden-image-update PR. REVIEW BY 2026-12-07.
-# Fixed upstream, not in 3.12.12:
-# tarfile extraction filter bypass; fixed in 3.12.14
-CVE-2026-11940
-# http.cookies control characters; fixed in 3.12.14
-CVE-2026-3644
-# server-side SSLContext use-after-free with sni_callback; fixed in 3.12.15
-CVE-2026-19445
-# tarfile file modification via crafted archives; fixed in 3.12.15
-CVE-2026-82049
-# No fixed version listed (may affect 3.12.12):
-# http.cookies CPU use
-CVE-2024-7592
-# tarfile realpath overflow
-CVE-2025-4517
-# HTML parser CPU DoS
-CVE-2026-15308
-# SSLContext.wrap_bio() hostname check
-CVE-2026-19553
-# XML DTD stack overflow
-CVE-2026-4224
-# webbrowser.open() command injection
-CVE-2026-4786
-# decompression use-after-free
-CVE-2026-6100
-# Expat XML DoS
-CVE-2026-7210
+# Last re-checked 2026-12-22 (PENG-5807) with this file emptied, on
+# python:3.12.16-alpine3.24.4-nonroot-20261217.2. Every entry comes from the
+# golden base image's build tooling, not from this repo's code or its uv.lock.
+# REVIEW BY 2027-01-15.
 
 # --- Golden image build tooling: poetry venv (dulwich, filelock, poetry,
 # virtualenv) and setuptools 70.3.0. Not installed in or imported by the app;
@@ -85,26 +28,11 @@ CVE-2026-113726
 CVE-2026-113732
 CVE-2026-113776
 
-# --- Golden image `task` build runner (/usr/local/bin/task): Go stdlib and
-# modules statically linked into a build-time tool nothing here invokes.
-CVE-2026-116587
-CVE-2026-63209
-CVE-2026-56854
-CVE-2026-46600
-CVE-2026-78661
-CVE-2026-78669
-CVE-2026-56851
-CVE-2026-56852
-CVE-2026-84304
-CVE-2026-84445
-GHSA-hrxh-6v49-42gf
-CVE-2026-111943
-CVE-2026-33818
-CVE-2026-56853
-CVE-2026-39821
-CVE-2026-56858
-CVE-2026-56859
-CVE-2026-56860
-CVE-2026-56862
-CVE-2026-97031
-CVE-2026-78667
+# --- Golden image `task` build runner (go-task 3.55.0, built with Go 1.27.4 and
+# golang.org/x/net v0.63.0). Fixed in Go 1.27.5 / x/net 0.64.0, but no task
+# release carries them yet (PENG-5783). The service never invokes task.
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
