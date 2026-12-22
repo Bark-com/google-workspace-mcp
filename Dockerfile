@@ -2,21 +2,19 @@
 # Bark-owned (see BARK.md): upstream's python:3.13-slim base is replaced by the
 # Bark golden image. CI builds pass the Python version from .python-version:
 #   docker build --build-arg PYTHON_VERSION=$(cat .python-version) .
-# .python-version is the golden-images v1 bump target. Golden images have no
-# 3.13 line and upstream supports 3.11-3.13, so this stays on the 3.12 line.
-# The default only keeps plain `docker build .` and docker-compose working;
-# keep it equal to .python-version.
-ARG PYTHON_VERSION=3.12.12
-FROM ghcr.io/bark-com/python:${PYTHON_VERSION}-alpine-3.22.4-nonroot
+# Golden images have no 3.13 line and upstream supports 3.11-3.13, so this stays
+# on the 3.12 line. To move the base, edit .python-version for a Python patch, and
+# the OS_VERSION / GOLDEN_IMAGE_BUILD_ID defaults below for the rest.
+# The PYTHON_VERSION default only keeps plain `docker build .` and docker-compose
+# working; keep it equal to .python-version.
+ARG PYTHON_VERSION=3.12.16
+ARG OS_VERSION="alpine3.24.4"
+ARG GOLDEN_IMAGE_BUILD_ID="20261217.2"
+FROM ghcr.io/bark-com/python:${PYTHON_VERSION}-${OS_VERSION}-nonroot-${GOLDEN_IMAGE_BUILD_ID}
 
 # WORKDIR is already /app, uv and curl are already installed, and PATH points
 # at the golden image's pre-created venv (/venv/app, via UV_PROJECT_ENVIRONMENT), so `uv sync` installs into
 # it. COPY defaults to root:root, hence --chown.
-
-# musl 1.2.5-r13 fixes CVE-2026-107891 (HIGH, libc, on the request path); the
-# golden image still ships r12. Drop this once a golden-image bump carries it.
-USER root
-RUN apk upgrade --no-cache musl musl-utils
 
 USER bark
 COPY --chown=bark:bark . .
